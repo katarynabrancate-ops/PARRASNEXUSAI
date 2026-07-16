@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NexusIA</title>
+<meta name="theme-color" content="#d97706">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#f7f7f5; --white:#ffffff; --border:#e6e4de; --text:#1f1d1a; --muted:#726e66;
+    --orange1:#f97316; --orange2:#d97706; --error:#dc2626; --success:#16a34a;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body{ margin:0; height:100%; background:var(--bg); color:var(--text); font-family:'Inter', sans-serif; }
+  body{ display:flex; flex-direction:column; overscroll-behavior:none; }
+
+  /* ---------- Auth ---------- */
+  .auth-screen{ min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .auth-card{
+    width:100%; max-width:380px; background:var(--white); border:1px solid var(--border);
+    border-radius:20px; padding:32px 28px; box-shadow:0 10px 40px rgba(0,0,0,0.06);
+  }
+  .brand-mark{
+    width:48px; height:48px; border-radius:14px; margin:0 auto 14px;
+    background:linear-gradient(135deg, var(--orange1), var(--orange2));
+    display:flex; align-items:center; justify-content:center;
+  }
+  .brand-mark svg{ width:24px; height:24px; }
+  .auth-card h1{ font-family:'Sora',sans-serif; font-size:20px; text-align:center; margin:0 0 8px; }
+  .auth-card .sub{ text-align:center; color:var(--muted); font-size:12.5px; margin:0 0 22px; }
+  .tabs{ display:flex; gap:4px; background:var(--bg); border:1px solid var(--border); padding:4px; border-radius:999px; margin-bottom:22px; }
+  .tab{ flex:1; border:none; background:transparent; color:var(--muted); font-weight:600; font-size:14px; padding:9px 0; border-radius:999px; cursor:pointer; }
+  .tab.active{ background:var(--orange1); color:white; }
+  .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .field label{ font-size:12.5px; font-weight:600; color:var(--muted); }
+  .field input{ border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:14.5px; font-family:'Inter',sans-serif; outline:none; }
+  .field input:focus{ border-color:var(--orange1); }
+  .submit-btn{ width:100%; border:none; border-radius:10px; padding:13px; background:linear-gradient(135deg, var(--orange1), var(--orange2)); color:white; font-weight:700; font-size:15px; cursor:pointer; margin-top:4px; }
+  .switch-line{ text-align:center; margin:18px 0 0; font-size:13.5px; color:var(--muted); }
+  .switch-line button{ background:none; border:none; color:var(--orange2); font-weight:700; cursor:pointer; font-size:13.5px; }
+  .banner{ display:none; padding:10px 12px; border-radius:10px; font-size:13px; margin-bottom:14px; }
+  .banner.show.error{ display:block; background:#fef2f2; color:var(--error); border:1px solid #fecaca; }
+  .banner.show.success{ display:block; background:#f0fdf4; color:var(--success); border:1px solid #bbf7d0; }
+
+  /* ---------- Chat ---------- */
+  .app{ flex:1; display:flex; flex-direction:column; max-width:760px; width:100%; margin:0 auto; height:100dvh; }
+  header{ padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  header .logo{ width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg, var(--orange1), var(--orange2)); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  header .logo svg{ width:16px; height:16px; }
+  header .title{ font-family:'Sora',sans-serif; font-weight:700; font-size:15px; }
+  .header-right{ margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .user-name{ font-size:13px; color:var(--muted); display:none; }
+  @media (min-width:480px){ .user-name{ display:inline; } }
+  .icon-header-btn{ border:none; background:var(--bg); width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; }
+
+  #messages{ flex:1; overflow-y:auto; padding:20px 16px; display:flex; flex-direction:column; gap:14px; -webkit-overflow-scrolling:touch; }
+
+  .welcome{ padding:24px 0; }
+  .welcome-hero{ text-align:center; margin-bottom:26px; }
+  .welcome-icon{ width:52px; height:52px; border-radius:16px; margin:0 auto 14px; background:linear-gradient(135deg, var(--orange1), var(--orange2)); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(217,119,6,0.25); }
+  .welcome-icon svg{ width:24px; height:24px; color:white; }
+  .welcome h2{ font-family:'Sora',sans-serif; font-size:20px; font-weight:700; margin:0 0 4px; }
+  .welcome p{ color:var(--muted); font-size:13.5px; margin:0; }
+  .welcome .warn{ margin-top:16px; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; font-size:12px; padding:10px 12px; border-radius:10px; text-align:left; }
+
+  .suggestions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:420px){ .suggestions{ grid-template-columns:1fr; } }
+  .sugg-card{ background:var(--white); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:7px; }
+  .sugg-card:active{ transform:scale(0.98); }
+  .sugg-icon{ width:30px; height:30px; border-radius:9px; background:#fff7ed; display:flex; align-items:center; justify-content:center; }
+  .sugg-icon svg{ width:15px; height:15px; color:var(--orange2); }
+  .sugg-title{ font-size:13px; font-weight:600; }
+  .sugg-desc{ font-size:11.5px; color:var(--muted); }
+
+  .row{ display:flex; }
+  .row.user{ justify-content:flex-end; }
+  .row.assistant{ justify-content:flex-start; }
+  .bubble{ max-width:82%; padding:11px 15px; border-radius:18px; font-size:14.5px; line-height:1.55; }
+  .row.user .bubble{ background:linear-gradient(135deg, var(--orange1), var(--orange2)); color:white; border-top-right-radius:4px; }
+  .row.assistant .bubble{ background:var(--white); border:1px solid var(--border); color:var(--text); border-top-left-radius:4px; }
+  .bubble img.attached{ max-width:220px; border-radius:10px; margin-bottom:8px; display:block; }
+  .bubble p{ margin:0 0 8px; } .bubble p:last-child{ margin-bottom:0; }
+  .bubble ul, .bubble ol{ margin:8px 0; padding-left:20px; }
+  .bubble code{ background:#fff2e2; color:#b45309; padding:1px 5px; border-radius:5px; font-size:13px; }
+  .bubble pre{ background:#161616; color:#eee; padding:12px; border-radius:10px; overflow-x:auto; font-size:12.5px; }
+  .bubble pre code{ background:none; color:inherit; padding:0; }
+
+  .typing{ display:flex; gap:4px; padding:6px 2px; }
+  .typing span{ width:6px; height:6px; border-radius:50%; background:#c9c5bc; animation:bounce 1.2s infinite ease-in-out; }
+  .typing span:nth-child(2){ animation-delay:.15s; } .typing span:nth-child(3){ animation-delay:.3s; }
+  @keyframes bounce{ 0%,60%,100%{ transform:translateY(0); opacity:.5; } 30%{ transform:translateY(-5px); opacity:1; } }
+
+  .image-preview-bar{ display:flex; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--border); background:var(--white); flex-shrink:0; }
+  .image-preview-bar img{ width:36px; height:36px; border-radius:8px; object-fit:cover; }
+  .image-preview-bar span{ font-size:12.5px; color:var(--muted); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .image-preview-bar button{ border:none; background:var(--bg); width:26px; height:26px; border-radius:8px; cursor:pointer; color:var(--muted); }
+
+  form{ display:flex; gap:8px; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); background:var(--bg); flex-shrink:0; }
+  form input[type="text"]{ flex:1; border:1px solid var(--border); border-radius:14px; padding:12px 16px; font-size:14.5px; outline:none; font-family:'Inter', sans-serif; background:var(--white); }
+  form input[type="text"]:focus{ border-color:var(--orange1); }
+  .icon-btn{ width:44px; height:44px; border:1px solid var(--border); border-radius:14px; background:var(--white); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .send-btn{ width:44px; height:44px; border:none; border-radius:14px; background:linear-gradient(135deg, var(--orange1), var(--orange2)); color:white; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .send-btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  /* ---------- Settings modal ---------- */
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4);
+    align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{ background:var(--white); border-radius:18px; padding:26px 24px; max-width:400px; width:100%; }
+  .modal h3{ font-family:'Sora',sans-serif; margin:0 0 6px; font-size:17px; }
+  .modal p.hint{ color:var(--muted); font-size:12.5px; margin:0 0 16px; line-height:1.5; }
+  .modal-actions{ display:flex; gap:10px; margin-top:16px; }
+  .modal-actions button{ flex:1; border-radius:10px; padding:11px; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--white); }
+  .modal-actions button.primary{ background:linear-gradient(135deg, var(--orange1), var(--orange2)); color:white; border:none; }
+</style>
+</head>
+<body>
+
+  <!-- ---------- AUTH ---------- -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 3v3m0 12v3m9-9h-3M6 12H3m14.5-6.5-2.1 2.1M8.6 15.4l-2.1 2.1m0-11 2.1 2.1m6.8 6.8 2.1 2.1"/></svg></div>
+      <h1>NexusIA</h1>
+      <p class="sub">Conta local — guardada apenas neste navegador</p>
+
+      <div class="tabs">
+        <button class="tab active" id="tabLogin" type="button">Entrar</button>
+        <button class="tab" id="tabSignup" type="button">Criar conta</button>
+      </div>
+
+      <div id="authBanner" class="banner"></div>
+
+      <form id="authForm">
+        <div class="field" id="nameField" style="display:none;">
+          <label>Nome</label>
+          <input type="text" id="nameInput" placeholder="Seu nome" autocomplete="name">
+        </div>
+        <div class="field">
+          <label>E-mail</label>
+          <input type="email" id="emailInput" placeholder="voce@exemplo.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input type="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="submit-btn" id="authSubmitBtn">Entrar</button>
+      </form>
+
+      <p class="switch-line" id="switchLine">Não tem uma conta? <button type="button" id="switchBtn">Criar agora</button></p>
+    </div>
+  </div>
+
+  <!-- ---------- CHAT ---------- -->
+  <div id="chatScreen" class="app" style="display:none;">
+    <header>
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 3v3m0 12v3m9-9h-3M6 12H3m14.5-6.5-2.1 2.1M8.6 15.4l-2.1 2.1m0-11 2.1 2.1m6.8 6.8 2.1 2.1"/></svg></div>
+      <div class="title">NexusIA</div>
+      <div class="header-right">
+        <span id="userName" class="user-name"></span>
+        <button id="settingsBtn" class="icon-header-btn" title="Configurar chave de API">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="logoutBtn" class="icon-header-btn" title="Sair">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="messages"></div>
+
+    <div id="imagePreviewBar" class="image-preview-bar" style="display:none;">
+      <img id="imagePreviewThumb" alt="Preview">
+      <span id="imagePreviewName"></span>
+      <button type="button" id="removeImageBtn">✕</button>
+    </div>
+
+    <form id="chatForm">
+      <button type="button" id="uploadBtn" class="icon-btn" title="Enviar imagem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+      </button>
+      <input type="file" id="imageInput" accept="image/*" style="display:none;">
+      <input id="chatInput" type="text" placeholder="Envie uma mensagem..." autocomplete="off">
+      <button type="submit" id="sendBtn" class="send-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="18" height="18"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- ---------- SETTINGS MODAL ---------- -->
+  <div id="settingsOverlay" class="modal-overlay">
+    <div class="modal">
+      <h3>Chave de API</h3>
+      <p class="hint">Cole aqui sua chave da API da Anthropic. Ela é salva apenas no armazenamento local deste navegador — nunca é enviada para nenhum servidor além da própria Anthropic.</p>
+      <div class="field">
+        <label>Chave (começa com sk-ant-...)</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeSettingsBtn">Cancelar</button>
+        <button type="button" id="saveSettingsBtn" class="primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ================= Estado =================
+  let currentUser = JSON.parse(localStorage.getItem("chatia_user") || "null");
+  let apiKey = localStorage.getItem("chatia_api_key") || "";
+  let authMode = "login";
+  let history = [];
+  let pendingImage = null;
+
+  const AI_MODEL = "claude-sonnet-5";
+
+  // ================= Elementos =================
+  const authScreen = document.getElementById("authScreen");
+  const chatScreen = document.getElementById("chatScreen");
+  const authForm = document.getElementById("authForm");
+  const authBanner = document.getElementById("authBanner");
+  const tabLogin = document.getElementById("tabLogin");
+  const tabSignup = document.getElementById("tabSignup");
+  const nameField = document.getElementById("nameField");
+  const nameInput = document.getElementById("nameInput");
+  const emailInput = document.getElementById("emailInput");
+  const passwordInput = document.getElementById("passwordInput");
+  const authSubmitBtn = document.getElementById("authSubmitBtn");
+  const switchLine = document.getElementById("switchLine");
+
+  const messagesEl = document.getElementById("messages");
+  const chatForm = document.getElementById("chatForm");
+  const chatInput = document.getElementById("chatInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const uploadBtn = document.getElementById("uploadBtn");
+  const imageInput = document.getElementById("imageInput");
+  const imagePreviewBar = document.getElementById("imagePreviewBar");
+  const imagePreviewThumb = document.getElementById("imagePreviewThumb");
+  const imagePreviewName = document.getElementById("imagePreviewName");
+  const removeImageBtn = document.getElementById("removeImageBtn");
+  const userNameEl = document.getElementById("userName");
+  const logoutBtn = document.getElementById("logoutBtn");
+
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const apiKeyInput = document.getElementById("apiKeyInput");
+  const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+  const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+
+  const SUGGESTIONS = [
+    { icon: "code", title: "Criar um aplicativo", desc: "Planeje um app do zero" },
+    { icon: "pen", title: "Escrever um texto", desc: "Redação, e-mail ou roteiro" },
+    { icon: "bulb", title: "Brainstorm de ideias", desc: "Explore possibilidades" },
+    { icon: "globe", title: "Pesquisar algo", desc: "Informações e análises" },
+  ];
+  const ICONS = {
+    code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
+  };
+
+  // ================= Utilitário de hash local (não é segurança real de servidor) =================
+  async function hashPassword(password) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(password));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function getLocalUsers() {
+    return JSON.parse(localStorage.getItem("chatia_users") || "[]");
+  }
+  function saveLocalUsers(users) {
+    localStorage.setItem("chatia_users", JSON.stringify(users));
+  }
+
+  // ================= Auth UI =================
+  function setAuthMode(mode) {
+    authMode = mode;
+    tabLogin.classList.toggle("active", mode === "login");
+    tabSignup.classList.toggle("active", mode === "signup");
+    nameField.style.display = mode === "signup" ? "flex" : "none";
+    authSubmitBtn.textContent = mode === "login" ? "Entrar" : "Criar conta";
+    switchLine.innerHTML = mode === "login"
+      ? 'Não tem uma conta? <button type="button" id="switchBtn">Criar agora</button>'
+      : 'Já tem uma conta? <button type="button" id="switchBtn">Entrar</button>';
+    document.getElementById("switchBtn").addEventListener("click", () => setAuthMode(mode === "login" ? "signup" : "login"));
+    hideBanner();
+  }
+  tabLogin.addEventListener("click", () => setAuthMode("login"));
+  tabSignup.addEventListener("click", () => setAuthMode("signup"));
+
+  function showBanner(msg, type) {
+    authBanner.textContent = msg;
+    authBanner.className = "banner show " + type;
+  }
+  function hideBanner() { authBanner.className = "banner"; }
+
+  authForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideBanner();
+    const email = emailInput.value.trim().toLowerCase();
+    const password = passwordInput.value;
+    const name = nameInput.value.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showBanner("Digite um e-mail válido.", "error");
+      return;
+    }
+
+    const users = getLocalUsers();
+    const passwordHash = await hashPassword(password);
+
+    if (authMode === "signup") {
+      if (password.length < 8) {
+        showBanner("A senha precisa ter ao menos 8 caracteres.", "error");
+        return;
+      }
+      if (users.some(u => u.email === email)) {
+        showBanner("Este e-mail já está cadastrado neste navegador.", "error");
+        return;
+      }
+      users.push({ email, name: name || email.split("@")[0], passwordHash });
+      saveLocalUsers(users);
+      currentUser = { email, name: name || email.split("@")[0] };
+    } else {
+      const user = users.find(u => u.email === email);
+      if (!user || user.passwordHash !== passwordHash) {
+        showBanner("E-mail ou senha incorretos.", "error");
+        return;
+      }
+      currentUser = { email: user.email, name: user.name };
+    }
+
+    localStorage.setItem("chatia_user", JSON.stringify(currentUser));
+    enterChat();
+  });
+
+  logoutBtn.addEventListener("click", () => {
+    currentUser = null;
+    localStorage.removeItem("chatia_user");
+    history = [];
+    authScreen.style.display = "flex";
+    chatScreen.style.display = "none";
+  });
+
+  function enterChat() {
+    authScreen.style.display = "none";
+    chatScreen.style.display = "flex";
+    userNameEl.textContent = currentUser?.name || currentUser?.email || "";
+    renderWelcome();
+    if (!apiKey) setTimeout(() => openSettings(), 400);
+  }
+
+  // ================= Settings modal =================
+  function openSettings() {
+    apiKeyInput.value = apiKey;
+    settingsOverlay.classList.add("show");
+  }
+  function closeSettings() { settingsOverlay.classList.remove("show"); }
+  settingsBtn.addEventListener("click", openSettings);
+  closeSettingsBtn.addEventListener("click", closeSettings);
+  saveSettingsBtn.addEventListener("click", () => {
+    apiKey = apiKeyInput.value.trim();
+    localStorage.setItem("chatia_api_key", apiKey);
+    closeSettings();
+  });
+
+  // ================= Welcome / suggestions =================
+  function renderWelcome() {
+    messagesEl.innerHTML = "";
+    const wrap = document.createElement("div");
+    wrap.className = "welcome";
+    wrap.innerHTML = `
+      <div class="welcome-hero">
+        <div class="welcome-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 3v3m0 12v3m9-9h-3M6 12H3m14.5-6.5-2.1 2.1M8.6 15.4l-2.1 2.1m0-11 2.1 2.1m6.8 6.8 2.1 2.1"/></svg></div>
+        <h2>Como posso ajudar, ${currentUser?.name || ""}?</h2>
+        <p>Posso criar qualquer coisa — inclusive analisar imagens que você enviar</p>
+      </div>
+      <div class="suggestions">
+        ${SUGGESTIONS.map(s => `
+          <button type="button" class="sugg-card" data-title="${s.title}">
+            <div class="sugg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICONS[s.icon]}</svg></div>
+            <div><div class="sugg-title">${s.title}</div><div class="sugg-desc">${s.desc}</div></div>
+          </button>
+        `).join("")}
+      </div>
+      ${!apiKey ? '<div class="warn">Clique no ícone de engrenagem no topo para colar sua chave de API antes de conversar.</div>' : ''}
+    `;
+    messagesEl.appendChild(wrap);
+    wrap.querySelectorAll(".sugg-card").forEach(btn => {
+      btn.addEventListener("click", () => { chatInput.value = btn.dataset.title + ": "; chatInput.focus(); });
+    });
+  }
+
+  function addMessage(role, content, imageDataUrl) {
+    const row = document.createElement("div");
+    row.className = "row " + role;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    let html = "";
+    if (imageDataUrl) html += `<img class="attached" src="${imageDataUrl}" alt="Imagem enviada">`;
+    html += role === "assistant" ? marked.parse(content) : escapeHtml(content);
+    bubble.innerHTML = html;
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;
+  }
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML.replace(/\n/g, "<br>");
+  }
+  function showTyping() {
+    const row = document.createElement("div");
+    row.className = "row assistant";
+    row.id = "typingRow";
+    row.innerHTML = `<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  function hideTyping() { document.getElementById("typingRow")?.remove(); }
+
+  // ================= Upload de imagem =================
+  uploadBtn.addEventListener("click", () => imageInput.click());
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      const [, mediaType, base64Data] = dataUrl.match(/^data:(.+);base64,(.*)$/);
+      pendingImage = { data: base64Data, mediaType, name: file.name, dataUrl };
+      imagePreviewThumb.src = dataUrl;
+      imagePreviewName.textContent = file.name;
+      imagePreviewBar.style.display = "flex";
+    };
+    reader.readAsDataURL(file);
+  });
+  removeImageBtn.addEventListener("click", () => {
+    pendingImage = null;
+    imageInput.value = "";
+    imagePreviewBar.style.display = "none";
+  });
+
+  // ================= Enviar mensagem (chamada direta à API da Anthropic) =================
+  chatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = chatInput.value.trim();
+    if (!text && !pendingImage) return;
+
+    if (!apiKey) {
+      openSettings();
+      return;
+    }
+
+    const imageForThisMessage = pendingImage;
+    addMessage("user", text || "(imagem enviada)", imageForThisMessage?.dataUrl);
+
+    const userContent = imageForThisMessage
+      ? [
+          { type: "image", source: { type: "base64", media_type: imageForThisMessage.mediaType, data: imageForThisMessage.data } },
+          { type: "text", text: text || "O que você vê nesta imagem?" },
+        ]
+      : (text || "O que você vê nesta imagem?");
+
+    history.push({ role: "user", content: userContent });
+
+    chatInput.value = "";
+    pendingImage = null;
+    imageInput.value = "";
+    imagePreviewBar.style.display = "none";
+    sendBtn.disabled = true;
+    showTyping();
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true",
+        },
+        body: JSON.stringify({
+          model: AI_MODEL,
+          max_tokens: 2048,
+          system: "Você é uma assistente de IA avançada, muito inteligente e capaz de ajudar com praticamente qualquer coisa: escrever, programar, analisar imagens, planejar projetos e aplicativos, e muito mais. Responda sempre em português do Brasil, de forma clara e estruturada, usando Markdown quando ajudar (títulos, listas, negrito, blocos de código).",
+          messages: history,
+        }),
+      });
+      const data = await res.json();
+      hideTyping();
+
+      if (!res.ok) {
+        addMessage("assistant", `⚠️ ${data?.error?.message || "Erro ao falar com a IA. Verifique sua chave de API nas configurações."}`);
+        return;
+      }
+
+      const textBlock = (data.content || []).find(b => b.type === "text");
+      const reply = textBlock ? textBlock.text : "(sem resposta de texto)";
+      addMessage("assistant", reply);
+      history.push({ role: "assistant", content: reply });
+    } catch (err) {
+      hideTyping();
+      addMessage("assistant", "⚠️ Não foi possível conectar à API. Verifique sua internet e sua chave.");
+    } finally {
+      sendBtn.disabled = false;
+      chatInput.focus();
+    }
+  });
+
+  // ================= Inicialização =================
+  setAuthMode("login");
+  if (currentUser) enterChat();
+</script>
+
+</body>
+</html>
